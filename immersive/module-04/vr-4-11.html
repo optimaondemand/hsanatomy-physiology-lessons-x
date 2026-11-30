@@ -500,6 +500,85 @@ main .oao-3d .oao-3d-stage model-viewer{--progress-bar-color:var(--blue)}
     <div>
       <div class="kicker">Anatomy &amp; Physiology &middot; Lesson 4.11 &middot; On-Demand VR</div>
       <h1>Three Thighs</h1>
+<!-- optima-read-aloud:start -->
+<div id="optima-read-aloud" class="ora" aria-label="Read this page aloud">
+<style>
+#optima-read-aloud{margin:14px 0 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border:1px solid var(--line,#DCE3EA);border-left:4px solid var(--blue,#0B6E7F);border-radius:10px;background:var(--card,#fff);font:500 14px/1.3 inherit;color:var(--ink,#0B1B33);max-width:560px}
+#optima-read-aloud .ora-k{font-size:12px;letter-spacing:.06em;color:var(--muted,#5D6B80);margin-right:2px}
+#optima-read-aloud button,#optima-read-aloud select{font:inherit;font-size:14px;min-height:36px;border-radius:8px;cursor:pointer}
+#optima-read-aloud .ora-play{background:var(--ink,#0B1B33);color:#fff;border:1.5px solid var(--ink,#0B1B33);padding:6px 14px}
+#optima-read-aloud .ora-stop{background:#fff;color:var(--ink,#0B1B33);border:1.5px solid var(--line2,#C3CED9);padding:6px 12px}
+#optima-read-aloud button:disabled{opacity:.45;cursor:default}
+#optima-read-aloud select{border:1.5px solid var(--line2,#C3CED9);background:#fff;color:var(--ink,#0B1B33);padding:4px 6px}
+#optima-read-aloud :focus-visible{outline:3px solid #FFC845;outline-offset:2px}
+#optima-read-aloud .ora-st{font-size:12px;color:var(--muted,#5D6B80)}
+.ora-hl{background:#FDF3E3!important;box-shadow:inset 4px 0 0 #C7922C;border-radius:4px}
+@media print{#optima-read-aloud{display:none!important}}
+</style>
+<span class="ora-k">READ ALOUD</span>
+<button type="button" class="ora-play" aria-label="Listen to this page">&#9654; Listen</button>
+<button type="button" class="ora-stop" aria-label="Stop reading" disabled>&#9632; Stop</button>
+<label class="ora-k" style="letter-spacing:0">Speed
+<select class="ora-rate" aria-label="Reading speed"><option value="0.8">Slower</option><option value="1" selected>Normal</option><option value="1.25">Faster</option></select></label>
+<span class="ora-st" role="status" aria-live="polite"></span>
+<script>
+(function(){
+  "use strict";
+  var box=document.getElementById("optima-read-aloud");
+  var play=box.querySelector(".ora-play"), stop=box.querySelector(".ora-stop"), rate=box.querySelector(".ora-rate"), st=box.querySelector(".ora-st");
+  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){play.disabled=true;rate.disabled=true;st.textContent="Read-aloud is not available in this browser.";return;}
+  var S=window.speechSynthesis, BLOCK="h1,h2,h3,h4,h5,h6,p,li,dt,dd,blockquote,figcaption,summary,td,th,.label,.kicker";
+  var SKIP="#optima-read-aloud,nav,script,style,template,noscript,svg,button,select,textarea,input,[aria-hidden='true'],.credit,.hcred,.hlab,.vo-face";
+  var queue=[], idx=0, state="idle", cur=null, hl=null, voice=null;
+  function pickVoice(){var v=S.getVoices()||[];voice=v.filter(function(x){return /^en(-|_)US/i.test(x.lang)&&/natural|google|samantha|aria|jenny/i.test(x.name);})[0]||v.filter(function(x){return /^en/i.test(x.lang);})[0]||null;}
+  pickVoice(); if(S.onvoiceschanged!==undefined){S.onvoiceschanged=pickVoice;}
+  function visible(el){return el.getClientRects().length>0&&getComputedStyle(el).visibility!=="hidden";}
+  function textOf(el){var c=el.cloneNode(true);c.querySelectorAll(SKIP).forEach(function(n){n.remove();});return (c.textContent||"").replace(/\s+/g," ").trim();}
+  function collect(){
+    var out=[], all=document.body.querySelectorAll(BLOCK);
+    for(var i=0;i<all.length;i++){var el=all[i];
+      if(el.closest(SKIP)||!visible(el))continue;
+      if(el.querySelector(BLOCK))continue;            /* read the innermost block only */
+      var t=textOf(el); if(t.length<2)continue;
+      var parts=t.match(/[^.!?;:]+[.!?;:]*\s*|.+$/g)||[t], chunk="";
+      for(var j=0;j<parts.length;j++){ if((chunk+parts[j]).length>220&&chunk){out.push({el:el,t:chunk.trim()});chunk="";} chunk+=parts[j]; }
+      if(chunk.trim())out.push({el:el,t:chunk.trim()});
+    }
+    return out;
+  }
+  function mark(el){ if(hl&&hl!==el)hl.classList.remove("ora-hl"); hl=el; if(el){el.classList.add("ora-hl"); try{el.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}} }
+  function ui(){ play.innerHTML= state==="playing"?"&#10074;&#10074; Pause":(state==="paused"?"&#9654; Resume":"&#9654; Listen");
+    play.setAttribute("aria-label", state==="playing"?"Pause reading":(state==="paused"?"Resume reading":"Listen to this page"));
+    stop.disabled= state==="idle"; }
+  function speakNext(){
+    if(state!=="playing")return;
+    if(idx>=queue.length){ finish("Finished."); return; }
+    var q=queue[idx]; mark(q.el);
+    var u=new SpeechSynthesisUtterance(q.t); u.rate=parseFloat(rate.value)||1; if(voice)u.voice=voice; u.lang=voice?voice.lang:"en-US";
+    u.onend=function(){ if(cur!==u)return; idx++; speakNext(); };
+    u.onerror=function(){ if(cur!==u)return; idx++; speakNext(); };
+    cur=u; S.speak(u); st.textContent="Reading "+(idx+1)+" of "+queue.length;
+  }
+  function finish(msg){ state="idle"; cur=null; S.cancel(); mark(null); ui(); st.textContent=msg||""; }
+  function pauseMedia(){ document.querySelectorAll("audio,video").forEach(function(m){ try{ if(!m.paused)m.pause(); }catch(e){} }); }
+  play.addEventListener("click",function(){
+    if(state==="playing"){ S.pause(); state="paused"; ui(); st.textContent="Paused."; return; }
+    if(state==="paused"){ state="playing"; ui(); S.resume(); if(!S.speaking){ speakNext(); } return; }
+    pauseMedia(); S.cancel(); queue=collect(); idx=0;
+    if(!queue.length){ st.textContent="Nothing to read here."; return; }
+    state="playing"; ui(); speakNext();
+  });
+  stop.addEventListener("click",function(){ finish("Stopped."); });
+  rate.addEventListener("change",function(){ if(state==="playing"){ S.cancel(); setTimeout(speakNext,60); } });
+  document.addEventListener("click",function(e){ if(state!=="idle"&&e.target.closest&&e.target.closest("[role='tab'],.tab,.tab-next,[data-tab]")&&!box.contains(e.target)){ finish(""); } },true);
+  document.addEventListener("play",function(e){ if(state!=="idle"&&e.target&&/^(AUDIO|VIDEO)$/.test(e.target.tagName)){ finish(""); } },true);
+  window.addEventListener("pagehide",function(){ S.cancel(); });
+  ui();
+})();
+</script>
+</div>
+<!-- optima-read-aloud:end -->
+
       <div class="focusq"><div class="label">Goal</div><p>Compare three cross-sections of the same thigh and decide what they mean for you.</p></div>
       <details class="objs"><summary>Activity at a glance</summary><ul>
         <li>On-Demand VR: In your headset.</li>
